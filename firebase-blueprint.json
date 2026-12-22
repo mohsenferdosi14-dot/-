@@ -1,0 +1,278 @@
+{
+  "entities": {
+    "OrgUnit": {
+      "title": "Organizational Unit",
+      "description": "Multi-level directorate, office, unit, or proposed sub-unit",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "level": { "type": "string", "enum": ["ORGANIZATION", "DEPUTY", "DIRECTORATE", "UNIT", "SUBUNIT", "OFFICE"] },
+        "parentId": { "type": "string" },
+        "code": { "type": "string" },
+        "description": { "type": "string" },
+        "proposed": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "orderIndex": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "level", "parentId", "code", "description", "proposed", "active", "orderIndex", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee Profile",
+      "description": "Deduplicated staff member profile linked to one or more assignments",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "personnelCode": { "type": "string" },
+        "directManagerName": { "type": "string" },
+        "startDateJalali": { "type": "string" },
+        "accessRole": { "type": "string", "enum": ["SUPER_ADMIN", "DEPUTY_HEAD", "DIRECTOR", "UNIT_HEAD", "SPECIALIST", "SECRETARIAT", "VIEWER"] },
+        "active": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "phone", "personnelCode", "directManagerName", "startDateJalali", "accessRole", "active", "notes", "createdAt", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "Employee Assignment",
+      "description": "Links an employee profile to an organizational directorate or unit role",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "unitId": { "type": "string" },
+        "unitName": { "type": "string" },
+        "title": { "type": "string" },
+        "assignmentRole": { "type": "string", "enum": ["DIRECTOR", "HEAD", "STAFF", "DRIVER"] },
+        "primaryRole": { "type": "boolean" },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "employeeId", "employeeName", "unitId", "unitName", "title", "assignmentRole", "primaryRole", "approved", "createdAt", "updatedAt"]
+    },
+    "Mission": {
+      "title": "Organizational Mission",
+      "description": "Tracked mission with manual location (no GPS), progress, reports, and history",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "objectives": { "type": "string" },
+        "unitId": { "type": "string" },
+        "unitName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "memberNames": { "type": "array" },
+        "startDateJalali": { "type": "string" },
+        "endDateJalali": { "type": "string" },
+        "manualLocation": { "type": "string" },
+        "priority": { "type": "string", "enum": ["NORMAL", "IMPORTANT", "URGENT"] },
+        "status": { "type": "string", "enum": ["INITIAL", "PENDING_APPROVAL", "APPROVED", "IN_PROGRESS", "PAUSED", "COMPLETED", "CANCELLED"] },
+        "progressPercent": { "type": "integer" },
+        "resultSummary": { "type": "string" },
+        "linkedLetterNumber": { "type": "string" },
+        "linkedDecisionTitle": { "type": "string" },
+        "reports": { "type": "array" },
+        "history": { "type": "array" },
+        "attachments": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "code", "title", "objectives", "unitId", "unitName", "ownerName", "memberNames", "startDateJalali", "endDateJalali", "manualLocation", "priority", "status", "progressPercent", "resultSummary", "linkedLetterNumber", "linkedDecisionTitle", "reports", "history", "attachments", "createdAt", "updatedAt"]
+    },
+    "Letter": {
+      "title": "Correspondence Record",
+      "description": "Administrative letter with indicator registry locking and AI extraction support",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "indicatorNumber": { "type": "string" },
+        "letterNumber": { "type": "string" },
+        "lockedNumber": { "type": "boolean" },
+        "letterType": { "type": "string", "enum": ["INCOMING", "OUTGOING", "INTERNAL", "CONFIDENTIAL", "URGENT", "REPLY", "CIRCULAR", "DIRECTIVE", "DRAFT"] },
+        "subject": { "type": "string" },
+        "summary": { "type": "string" },
+        "sender": { "type": "string" },
+        "recipient": { "type": "string" },
+        "letterDateJalali": { "type": "string" },
+        "receivedDateJalali": { "type": "string" },
+        "responseDeadlineJalali": { "type": "string" },
+        "priority": { "type": "string", "enum": ["NORMAL", "IMPORTANT", "URGENT"] },
+        "confidentiality": { "type": "string", "enum": ["NORMAL", "RESTRICTED", "CONFIDENTIAL"] },
+        "unitId": { "type": "string" },
+        "unitName": { "type": "string" },
+        "assigneeName": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "REGISTERED", "REFERRED", "IN_ACTION", "ANSWERED", "ARCHIVED"] },
+        "requiredActions": { "type": "string" },
+        "relatedReference": { "type": "string" },
+        "attachmentNames": { "type": "array" },
+        "aiExtracted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "indicatorNumber", "letterNumber", "lockedNumber", "letterType", "subject", "summary", "sender", "recipient", "letterDateJalali", "receivedDateJalali", "responseDeadlineJalali", "priority", "confidentiality", "unitId", "unitName", "assigneeName", "status", "requiredActions", "relatedReference", "attachmentNames", "aiExtracted", "createdAt", "updatedAt"]
+    },
+    "Referral": {
+      "title": "Letter Referral",
+      "description": "Workflow routing record for sequential or parallel letter referrals",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "letterId": { "type": "string" },
+        "letterSubject": { "type": "string" },
+        "fromUnitName": { "type": "string" },
+        "toUnitId": { "type": "string" },
+        "toUnitName": { "type": "string" },
+        "assigneeName": { "type": "string" },
+        "referralMode": { "type": "string", "enum": ["SEQUENTIAL", "PARALLEL"] },
+        "instruction": { "type": "string" },
+        "deadlineJalali": { "type": "string" },
+        "actionResult": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "COMPLETED", "OVERDUE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "letterId", "letterSubject", "fromUnitName", "toUnitId", "toUnitName", "assigneeName", "referralMode", "instruction", "deadlineJalali", "actionResult", "status", "createdAt", "updatedAt"]
+    },
+    "Meeting": {
+      "title": "Council Meeting",
+      "description": "Internal council meeting with transcript, consent flag, and minutes draft",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "dateJalali": { "type": "string" },
+        "timeText": { "type": "string" },
+        "location": { "type": "string" },
+        "chairName": { "type": "string" },
+        "secretaryName": { "type": "string" },
+        "attendees": { "type": "array" },
+        "absentees": { "type": "array" },
+        "agenda": { "type": "string" },
+        "topics": { "type": "string" },
+        "discussions": { "type": "string" },
+        "transcript": { "type": "string" },
+        "minutesDraft": { "type": "string" },
+        "minutesApproved": { "type": "boolean" },
+        "audioFileName": { "type": "string" },
+        "consentConfirmed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "dateJalali", "timeText", "location", "chairName", "secretaryName", "attendees", "absentees", "agenda", "topics", "discussions", "transcript", "minutesDraft", "minutesApproved", "audioFileName", "consentConfirmed", "createdAt", "updatedAt"]
+    },
+    "Decision": {
+      "title": "Meeting Decision",
+      "description": "Actionable decision/resolution extracted or entered for a meeting",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "meetingId": { "type": "string" },
+        "meetingTitle": { "type": "string" },
+        "text": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "unitId": { "type": "string" },
+        "unitName": { "type": "string" },
+        "deadlineJalali": { "type": "string" },
+        "progressPercent": { "type": "integer" },
+        "status": { "type": "string", "enum": ["NOT_STARTED", "IN_PROGRESS", "COMPLETED", "OVERDUE", "CANCELLED"] },
+        "resultReport": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "meetingId", "meetingTitle", "text", "ownerName", "unitId", "unitName", "deadlineJalali", "progressPercent", "status", "resultReport", "createdAt", "updatedAt"]
+    },
+    "CalendarEvent": {
+      "title": "Calendar Event",
+      "description": "Custom Jalali calendar event for organizational planning",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "dateJalali": { "type": "string" },
+        "timeText": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["TASK", "FOLLOW_UP", "REMINDER", "EVENT"] },
+        "unitId": { "type": "string" },
+        "unitName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "dateJalali", "timeText", "eventType", "unitId", "unitName", "ownerName", "notes", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "Notification",
+      "description": "Internal organizational alert",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string", "enum": ["MISSION", "LETTER", "REFERRAL", "MEETING", "DECISION", "SYSTEM"] },
+        "relatedId": { "type": "string" },
+        "read": { "type": "boolean" },
+        "dateJalali": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "category", "relatedId", "read", "dateJalali", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "Activity Log",
+      "description": "Append-only audit trail for organizational actions",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityTitle": { "type": "string" },
+        "actorName": { "type": "string" },
+        "details": { "type": "string" },
+        "dateJalali": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "entityType", "entityTitle", "actorName", "details", "dateJalali", "createdAt"]
+    },
+    "WorkspaceSettings": {
+      "title": "Workspace Settings",
+      "description": "Indicator numbering pattern, dashboard preferences, and seed status",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "organizationTitle": { "type": "string" },
+        "indicatorPrefix": { "type": "string" },
+        "indicatorYear": { "type": "string" },
+        "indicatorCounter": { "type": "integer" },
+        "seeded": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "darkTheme": { "type": "boolean" },
+        "dashboardHiddenCards": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "organizationTitle", "indicatorPrefix", "indicatorYear", "indicatorCounter", "seeded", "notificationsEnabled", "darkTheme", "dashboardHiddenCards", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/units/{unitId}": { "schema": { "$ref": "#/entities/OrgUnit" }, "description": "Organizational hierarchy units" },
+    "/users/{userId}/employees/{employeeId}": { "schema": { "$ref": "#/entities/Employee" }, "description": "Employee profiles" },
+    "/users/{userId}/assignments/{assignmentId}": { "schema": { "$ref": "#/entities/Assignment" }, "description": "Employee role assignments" },
+    "/users/{userId}/missions/{missionId}": { "schema": { "$ref": "#/entities/Mission" }, "description": "Organizational missions" },
+    "/users/{userId}/letters/{letterId}": { "schema": { "$ref": "#/entities/Letter" }, "description": "Correspondence and indicator registry" },
+    "/users/{userId}/referrals/{referralId}": { "schema": { "$ref": "#/entities/Referral" }, "description": "Letter referrals and actions" },
+    "/users/{userId}/meetings/{meetingId}": { "schema": { "$ref": "#/entities/Meeting" }, "description": "Council meetings and transcripts" },
+    "/users/{userId}/decisions/{decisionId}": { "schema": { "$ref": "#/entities/Decision" }, "description": "Meeting decisions and tracking" },
+    "/users/{userId}/events/{eventId}": { "schema": { "$ref": "#/entities/CalendarEvent" }, "description": "Custom Jalali calendar events" },
+    "/users/{userId}/notifications/{notificationId}": { "schema": { "$ref": "#/entities/AppNotification" }, "description": "User notifications" },
+    "/users/{userId}/activityLogs/{logId}": { "schema": { "$ref": "#/entities/ActivityLog" }, "description": "Append-only audit trail" },
+    "/users/{userId}/settings/{settingId}": { "schema": { "$ref": "#/entities/WorkspaceSettings" }, "description": "Workspace configuration" }
+  }
+}

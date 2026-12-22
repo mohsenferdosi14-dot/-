@@ -1,0 +1,426 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestampBound(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidOrgUnit(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.name, 1, 160) &&
+        data.level in ['ORGANIZATION', 'DEPUTY', 'DIRECTORATE', 'UNIT', 'SUBUNIT', 'OFFICE'] &&
+        isBoundedString(data.parentId, 0, 128) &&
+        isBoundedString(data.code, 0, 40) &&
+        isBoundedString(data.description, 0, 1000) &&
+        data.proposed is bool &&
+        data.active is bool &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidEmployee(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.fullName, 1, 140) &&
+        isBoundedString(data.phone, 0, 32) &&
+        isBoundedString(data.personnelCode, 0, 40) &&
+        isBoundedString(data.directManagerName, 0, 140) &&
+        isBoundedString(data.startDateJalali, 0, 20) &&
+        data.accessRole in ['SUPER_ADMIN', 'DEPUTY_HEAD', 'DIRECTOR', 'UNIT_HEAD', 'SPECIALIST', 'SECRETARIAT', 'VIEWER'] &&
+        data.active is bool &&
+        isBoundedString(data.notes, 0, 1500) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidAssignment(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.employeeId, 1, 128) &&
+        isBoundedString(data.employeeName, 1, 140) &&
+        isBoundedString(data.unitId, 1, 128) &&
+        isBoundedString(data.unitName, 1, 160) &&
+        isBoundedString(data.title, 1, 160) &&
+        data.assignmentRole in ['DIRECTOR', 'HEAD', 'STAFF', 'DRIVER'] &&
+        data.primaryRole is bool &&
+        data.approved is bool &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidMission(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.code, 1, 50) &&
+        isBoundedString(data.title, 1, 200) &&
+        isBoundedString(data.objectives, 0, 2500) &&
+        isBoundedString(data.unitId, 0, 128) &&
+        isBoundedString(data.unitName, 0, 160) &&
+        isBoundedString(data.ownerName, 0, 140) &&
+        isBoundedStringList(data.memberNames, 25) &&
+        isBoundedString(data.startDateJalali, 0, 20) &&
+        isBoundedString(data.endDateJalali, 0, 20) &&
+        isBoundedString(data.manualLocation, 0, 200) &&
+        data.priority in ['NORMAL', 'IMPORTANT', 'URGENT'] &&
+        data.status in ['INITIAL', 'PENDING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'PAUSED', 'COMPLETED', 'CANCELLED'] &&
+        data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+        isBoundedString(data.resultSummary, 0, 2000) &&
+        isBoundedString(data.linkedLetterNumber, 0, 80) &&
+        isBoundedString(data.linkedDecisionTitle, 0, 200) &&
+        isBoundedStringList(data.reports, 40) &&
+        isBoundedStringList(data.history, 50) &&
+        isBoundedStringList(data.attachments, 25) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidLetter(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.indicatorNumber, 0, 80) &&
+        isBoundedString(data.letterNumber, 0, 80) &&
+        data.lockedNumber is bool &&
+        data.letterType in ['INCOMING', 'OUTGOING', 'INTERNAL', 'CONFIDENTIAL', 'URGENT', 'REPLY', 'CIRCULAR', 'DIRECTIVE', 'DRAFT'] &&
+        isBoundedString(data.subject, 1, 240) &&
+        isBoundedString(data.summary, 0, 2500) &&
+        isBoundedString(data.sender, 0, 180) &&
+        isBoundedString(data.recipient, 0, 180) &&
+        isBoundedString(data.letterDateJalali, 0, 20) &&
+        isBoundedString(data.receivedDateJalali, 0, 20) &&
+        isBoundedString(data.responseDeadlineJalali, 0, 20) &&
+        data.priority in ['NORMAL', 'IMPORTANT', 'URGENT'] &&
+        data.confidentiality in ['NORMAL', 'RESTRICTED', 'CONFIDENTIAL'] &&
+        isBoundedString(data.unitId, 0, 128) &&
+        isBoundedString(data.unitName, 0, 160) &&
+        isBoundedString(data.assigneeName, 0, 140) &&
+        data.status in ['DRAFT', 'REGISTERED', 'REFERRED', 'IN_ACTION', 'ANSWERED', 'ARCHIVED'] &&
+        isBoundedString(data.requiredActions, 0, 2000) &&
+        isBoundedString(data.relatedReference, 0, 180) &&
+        isBoundedStringList(data.attachmentNames, 20) &&
+        data.aiExtracted is bool &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidReferral(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.letterId, 1, 128) &&
+        isBoundedString(data.letterSubject, 1, 240) &&
+        isBoundedString(data.fromUnitName, 0, 160) &&
+        isBoundedString(data.toUnitId, 0, 128) &&
+        isBoundedString(data.toUnitName, 1, 160) &&
+        isBoundedString(data.assigneeName, 0, 140) &&
+        data.referralMode in ['SEQUENTIAL', 'PARALLEL'] &&
+        isBoundedString(data.instruction, 0, 1500) &&
+        isBoundedString(data.deadlineJalali, 0, 20) &&
+        isBoundedString(data.actionResult, 0, 2000) &&
+        data.status in ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'OVERDUE'] &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidMeeting(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.title, 1, 220) &&
+        isBoundedString(data.dateJalali, 0, 20) &&
+        isBoundedString(data.timeText, 0, 20) &&
+        isBoundedString(data.location, 0, 200) &&
+        isBoundedString(data.chairName, 0, 140) &&
+        isBoundedString(data.secretaryName, 0, 140) &&
+        isBoundedStringList(data.attendees, 50) &&
+        isBoundedStringList(data.absentees, 40) &&
+        isBoundedString(data.agenda, 0, 2500) &&
+        isBoundedString(data.topics, 0, 2500) &&
+        isBoundedString(data.discussions, 0, 6000) &&
+        isBoundedString(data.transcript, 0, 25000) &&
+        isBoundedString(data.minutesDraft, 0, 10000) &&
+        data.minutesApproved is bool &&
+        isBoundedString(data.audioFileName, 0, 200) &&
+        data.consentConfirmed is bool &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidDecision(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.meetingId, 0, 128) &&
+        isBoundedString(data.meetingTitle, 0, 220) &&
+        isBoundedString(data.text, 1, 2000) &&
+        isBoundedString(data.ownerName, 0, 140) &&
+        isBoundedString(data.unitId, 0, 128) &&
+        isBoundedString(data.unitName, 0, 160) &&
+        isBoundedString(data.deadlineJalali, 0, 20) &&
+        data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+        data.status in ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'OVERDUE', 'CANCELLED'] &&
+        isBoundedString(data.resultReport, 0, 2000) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidCalendarEvent(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.title, 1, 200) &&
+        isBoundedString(data.dateJalali, 1, 20) &&
+        isBoundedString(data.timeText, 0, 20) &&
+        data.eventType in ['TASK', 'FOLLOW_UP', 'REMINDER', 'EVENT'] &&
+        isBoundedString(data.unitId, 0, 128) &&
+        isBoundedString(data.unitName, 0, 160) &&
+        isBoundedString(data.ownerName, 0, 140) &&
+        isBoundedString(data.notes, 0, 1500) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidNotification(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.title, 1, 180) &&
+        isBoundedString(data.message, 1, 1000) &&
+        data.category in ['MISSION', 'LETTER', 'REFERRAL', 'MEETING', 'DECISION', 'SYSTEM'] &&
+        isBoundedString(data.relatedId, 0, 128) &&
+        data.read is bool &&
+        isBoundedString(data.dateJalali, 0, 20) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidActivityLog(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.action, 1, 80) &&
+        isBoundedString(data.entityType, 1, 80) &&
+        isBoundedString(data.entityTitle, 1, 220) &&
+        isBoundedString(data.actorName, 0, 140) &&
+        isBoundedString(data.details, 0, 1000) &&
+        isBoundedString(data.dateJalali, 0, 20) &&
+        isValidTimestampBound(data.createdAt);
+    }
+
+    function isValidSettings(data, userId) {
+      return data.userId == userId &&
+        isBoundedString(data.organizationTitle, 1, 160) &&
+        isBoundedString(data.indicatorPrefix, 1, 40) &&
+        isBoundedString(data.indicatorYear, 4, 4) &&
+        data.indicatorCounter is int && data.indicatorCounter >= 0 && data.indicatorCounter <= 1000000 &&
+        data.seeded is bool &&
+        data.notificationsEnabled is bool &&
+        data.darkTheme is bool &&
+        isBoundedStringList(data.dashboardHiddenCards, 25) &&
+        isValidTimestampBound(data.createdAt) &&
+        isValidTimestampBound(data.updatedAt);
+    }
+
+    // Per-user isolated workspace subcollections (zero cross-user access)
+    match /users/{userId} {
+      allow get, list: if false;
+      allow create, update, delete: if false;
+
+      match /units/{unitId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(unitId);
+        allow create: if isOwner(userId) && isValidId(unitId) &&
+          incoming().keys().hasAll(['userId', 'name', 'level', 'parentId', 'code', 'description', 'proposed', 'active', 'orderIndex', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'level', 'parentId', 'code', 'description', 'proposed', 'active', 'orderIndex', 'createdAt', 'updatedAt']) &&
+          isValidOrgUnit(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(unitId) &&
+          isValidOrgUnit(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'level', 'parentId', 'code', 'description', 'proposed', 'active', 'orderIndex', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(unitId);
+      }
+
+      match /employees/{employeeId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(employeeId);
+        allow create: if isOwner(userId) && isValidId(employeeId) &&
+          incoming().keys().hasAll(['userId', 'fullName', 'phone', 'personnelCode', 'directManagerName', 'startDateJalali', 'accessRole', 'active', 'notes', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'fullName', 'phone', 'personnelCode', 'directManagerName', 'startDateJalali', 'accessRole', 'active', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidEmployee(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(employeeId) &&
+          isValidEmployee(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'personnelCode', 'directManagerName', 'startDateJalali', 'accessRole', 'active', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(employeeId);
+      }
+
+      match /assignments/{assignmentId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(assignmentId);
+        allow create: if isOwner(userId) && isValidId(assignmentId) &&
+          incoming().keys().hasAll(['userId', 'employeeId', 'employeeName', 'unitId', 'unitName', 'title', 'assignmentRole', 'primaryRole', 'approved', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'employeeId', 'employeeName', 'unitId', 'unitName', 'title', 'assignmentRole', 'primaryRole', 'approved', 'createdAt', 'updatedAt']) &&
+          isValidAssignment(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(assignmentId) &&
+          isValidAssignment(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['employeeId', 'employeeName', 'unitId', 'unitName', 'title', 'assignmentRole', 'primaryRole', 'approved', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(assignmentId);
+      }
+
+      match /missions/{missionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(missionId);
+        allow create: if isOwner(userId) && isValidId(missionId) &&
+          incoming().keys().hasAll(['userId', 'code', 'title', 'objectives', 'unitId', 'unitName', 'ownerName', 'memberNames', 'startDateJalali', 'endDateJalali', 'manualLocation', 'priority', 'status', 'progressPercent', 'resultSummary', 'linkedLetterNumber', 'linkedDecisionTitle', 'reports', 'history', 'attachments', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'code', 'title', 'objectives', 'unitId', 'unitName', 'ownerName', 'memberNames', 'startDateJalali', 'endDateJalali', 'manualLocation', 'priority', 'status', 'progressPercent', 'resultSummary', 'linkedLetterNumber', 'linkedDecisionTitle', 'reports', 'history', 'attachments', 'createdAt', 'updatedAt']) &&
+          isValidMission(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(missionId) &&
+          isValidMission(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['code', 'title', 'objectives', 'unitId', 'unitName', 'ownerName', 'memberNames', 'startDateJalali', 'endDateJalali', 'manualLocation', 'priority', 'status', 'progressPercent', 'resultSummary', 'linkedLetterNumber', 'linkedDecisionTitle', 'reports', 'history', 'attachments', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(missionId);
+      }
+
+      match /letters/{letterId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(letterId);
+        allow create: if isOwner(userId) && isValidId(letterId) &&
+          incoming().keys().hasAll(['userId', 'indicatorNumber', 'letterNumber', 'lockedNumber', 'letterType', 'subject', 'summary', 'sender', 'recipient', 'letterDateJalali', 'receivedDateJalali', 'responseDeadlineJalali', 'priority', 'confidentiality', 'unitId', 'unitName', 'assigneeName', 'status', 'requiredActions', 'relatedReference', 'attachmentNames', 'aiExtracted', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'indicatorNumber', 'letterNumber', 'lockedNumber', 'letterType', 'subject', 'summary', 'sender', 'recipient', 'letterDateJalali', 'receivedDateJalali', 'responseDeadlineJalali', 'priority', 'confidentiality', 'unitId', 'unitName', 'assigneeName', 'status', 'requiredActions', 'relatedReference', 'attachmentNames', 'aiExtracted', 'createdAt', 'updatedAt']) &&
+          isValidLetter(incoming(), userId);
+        // Once an indicator number is officially locked, it cannot be altered or unlocked via normal updates
+        allow update: if isOwner(userId) && isValidId(letterId) &&
+          isValidLetter(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          (!existing().lockedNumber || (incoming().lockedNumber == true && incoming().indicatorNumber == existing().indicatorNumber)) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['indicatorNumber', 'letterNumber', 'lockedNumber', 'letterType', 'subject', 'summary', 'sender', 'recipient', 'letterDateJalali', 'receivedDateJalali', 'responseDeadlineJalali', 'priority', 'confidentiality', 'unitId', 'unitName', 'assigneeName', 'status', 'requiredActions', 'relatedReference', 'attachmentNames', 'aiExtracted', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(letterId) && existing().lockedNumber == false;
+      }
+
+      match /referrals/{referralId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(referralId);
+        allow create: if isOwner(userId) && isValidId(referralId) &&
+          incoming().keys().hasAll(['userId', 'letterId', 'letterSubject', 'fromUnitName', 'toUnitId', 'toUnitName', 'assigneeName', 'referralMode', 'instruction', 'deadlineJalali', 'actionResult', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'letterId', 'letterSubject', 'fromUnitName', 'toUnitId', 'toUnitName', 'assigneeName', 'referralMode', 'instruction', 'deadlineJalali', 'actionResult', 'status', 'createdAt', 'updatedAt']) &&
+          isValidReferral(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(referralId) &&
+          isValidReferral(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['letterSubject', 'fromUnitName', 'toUnitId', 'toUnitName', 'assigneeName', 'referralMode', 'instruction', 'deadlineJalali', 'actionResult', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(referralId);
+      }
+
+      match /meetings/{meetingId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(meetingId);
+        allow create: if isOwner(userId) && isValidId(meetingId) &&
+          incoming().keys().hasAll(['userId', 'title', 'dateJalali', 'timeText', 'location', 'chairName', 'secretaryName', 'attendees', 'absentees', 'agenda', 'topics', 'discussions', 'transcript', 'minutesDraft', 'minutesApproved', 'audioFileName', 'consentConfirmed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'dateJalali', 'timeText', 'location', 'chairName', 'secretaryName', 'attendees', 'absentees', 'agenda', 'topics', 'discussions', 'transcript', 'minutesDraft', 'minutesApproved', 'audioFileName', 'consentConfirmed', 'createdAt', 'updatedAt']) &&
+          isValidMeeting(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(meetingId) &&
+          isValidMeeting(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dateJalali', 'timeText', 'location', 'chairName', 'secretaryName', 'attendees', 'absentees', 'agenda', 'topics', 'discussions', 'transcript', 'minutesDraft', 'minutesApproved', 'audioFileName', 'consentConfirmed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(meetingId);
+      }
+
+      match /decisions/{decisionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(decisionId);
+        allow create: if isOwner(userId) && isValidId(decisionId) &&
+          incoming().keys().hasAll(['userId', 'meetingId', 'meetingTitle', 'text', 'ownerName', 'unitId', 'unitName', 'deadlineJalali', 'progressPercent', 'status', 'resultReport', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'meetingId', 'meetingTitle', 'text', 'ownerName', 'unitId', 'unitName', 'deadlineJalali', 'progressPercent', 'status', 'resultReport', 'createdAt', 'updatedAt']) &&
+          isValidDecision(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(decisionId) &&
+          isValidDecision(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['meetingId', 'meetingTitle', 'text', 'ownerName', 'unitId', 'unitName', 'deadlineJalali', 'progressPercent', 'status', 'resultReport', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(decisionId);
+      }
+
+      match /events/{eventId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow create: if isOwner(userId) && isValidId(eventId) &&
+          incoming().keys().hasAll(['userId', 'title', 'dateJalali', 'timeText', 'eventType', 'unitId', 'unitName', 'ownerName', 'notes', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'dateJalali', 'timeText', 'eventType', 'unitId', 'unitName', 'ownerName', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidCalendarEvent(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(eventId) &&
+          isValidCalendarEvent(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dateJalali', 'timeText', 'eventType', 'unitId', 'unitName', 'ownerName', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+
+      match /notifications/{notificationId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow create: if isOwner(userId) && isValidId(notificationId) &&
+          incoming().keys().hasAll(['userId', 'title', 'message', 'category', 'relatedId', 'read', 'dateJalali', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'message', 'category', 'relatedId', 'read', 'dateJalali', 'createdAt', 'updatedAt']) &&
+          isValidNotification(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(notificationId) &&
+          isValidNotification(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+
+      // Append-only audit trail: cannot be edited or deleted by clients
+      match /activityLogs/{logId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'action', 'entityType', 'entityTitle', 'actorName', 'details', 'dateJalali', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'action', 'entityType', 'entityTitle', 'actorName', 'details', 'dateJalali', 'createdAt']) &&
+          isValidActivityLog(incoming(), userId);
+        allow update, delete: if false;
+      }
+
+      match /settings/{settingId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow create: if isOwner(userId) && isValidId(settingId) &&
+          incoming().keys().hasAll(['userId', 'organizationTitle', 'indicatorPrefix', 'indicatorYear', 'indicatorCounter', 'seeded', 'notificationsEnabled', 'darkTheme', 'dashboardHiddenCards', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'organizationTitle', 'indicatorPrefix', 'indicatorYear', 'indicatorCounter', 'seeded', 'notificationsEnabled', 'darkTheme', 'dashboardHiddenCards', 'createdAt', 'updatedAt']) &&
+          isValidSettings(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(settingId) &&
+          isValidSettings(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['organizationTitle', 'indicatorPrefix', 'indicatorYear', 'indicatorCounter', 'seeded', 'notificationsEnabled', 'darkTheme', 'dashboardHiddenCards', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+  }
+}

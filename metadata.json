@@ -1,0 +1,6 @@
+{
+  "name": "همراه‌کار",
+  "description": "سامانه هوشمند مدیریت معاونت، ساختار سازمانی، مأموریت‌ها، مکاتبات اداری و جلسات شورا",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

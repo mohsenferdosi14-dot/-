@@ -1,0 +1,50 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Deep Forest Green (primary executive palette)
+val ForestDeepest = Color(0xFF07231A)
+val ForestDark = Color(0xFF0E3B2E)
+val ForestPrimary = Color(0xFF134A3A)
+val ForestMedium = Color(0xFF1F634E)
+val ForestSoft = Color(0xFF3A7D68)
+val ForestContainer = Color(0xFFDCEAE4)
+val ForestContainerLight = Color(0xFFECF3EF)
+
+// Matte Antique Gold (luxury accent palette)
+val GoldDark = Color(0xFF8C6E2E)
+val GoldMatte = Color(0xFFC4A259)
+val GoldSoft = Color(0xFFD9C086)
+val GoldContainer = Color(0xFFF5EFE0)
+val GoldContainerDark = Color(0xFF3E331A)
+
+// Neutrals (White & Cool/Warm Executive Grays)
+val PureWhite = Color(0xFFFFFFFF)
+val CanvasLight = Color(0xFFF5F6F4)
+val SurfaceVariantLight = Color(0xFFEBEEEB)
+val OutlineLight = Color(0xFFD2D8D4)
+val OutlineSubtle = Color(0xFFE3E7E4)
+val InkPrimary = Color(0xFF161D1A)
+val InkSecondary = Color(0xFF4F5D57)
+val InkTertiary = Color(0xFF7A8781)
+
+// Dark Theme Surfaces
+val CanvasDark = Color(0xFF0C1512)
+val SurfaceDark = Color(0xFF121F1B)
+val SurfaceElevatedDark = Color(0xFF192924)
+val SurfaceVariantDark = Color(0xFF22352E)
+val OutlineDark = Color(0xFF2E453D)
+val InkLight = Color(0xFFEDF2EF)
+val InkLightSecondary = Color(0xFFAAB8B2)
+
+// Semantic Status Colors (restrained, dignified, never garish)
+val StatusSuccess = Color(0xFF1E6B4B)
+val StatusSuccessBg = Color(0xFFE3F2EA)
+val StatusWarning = Color(0xFF9C6B16)
+val StatusWarningBg = Color(0xFFFBF1DC)
+val StatusDanger = Color(0xFF9E2F2F)
+val StatusDangerBg = Color(0xFFFAE6E6)
+val StatusInfo = Color(0xFF24576B)
+val StatusInfoBg = Color(0xFFE3EFF3)
+val StatusNeutral = Color(0xFF55635D)
+val StatusNeutralBg = Color(0xFFECEFEA)
